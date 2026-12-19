@@ -1,0 +1,160 @@
+@model AspCoreFirstApp.ViewModels.PaginatedList<AspCoreFirstApp.Models.Movie>
+@{
+    ViewData["Title"] = "Liste des Films";
+    var currentSort = (string)ViewData["CurrentSort"]!;
+    var first = Model.TotalCount == 0 ? 0 : (Model.PageIndex - 1) * Model.PageSize + 1;
+    var last = (Model.PageIndex - 1) * Model.PageSize + Model.Count;
+}
+
+@functions {
+    // Flèche ▲/▼ à côté de la colonne actuellement triée.
+    string SortArrow(string column)
+    {
+        var current = (string)ViewData["CurrentSort"]!;
+        return current == column ? " ▲" : current == column + "_desc" ? " ▼" : "";
+    }
+}
+
+@section Styles {
+    <style>
+        .movies-wrapper {
+            max-width: 860px;
+            margin: 2rem auto;
+        }
+        .movies-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .movies-header h2 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            margin: 0;
+        }
+        .movies-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .95rem;
+        }
+        .movies-table th {
+            text-align: left;
+            font-size: .8rem;
+            font-weight: 600;
+            padding: .6rem 1rem;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+        }
+        .movies-table th a { color: inherit; }
+        .movies-table td {
+            padding: .75rem 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .movies-table tbody tr:nth-child(odd) { background-color: #f1f1f1; }
+        .movies-table tbody tr:hover { background-color: #e7f1ff; }
+        .movies-table td.col-id { width: 60px; }
+        .movies-table td.col-actions { white-space: nowrap; font-size: .85rem; }
+        .movies-table a { text-decoration: none; }
+        .movies-table a:hover { text-decoration: underline; }
+        .badge-genre {
+            display: inline-block;
+            padding: .15rem .55rem;
+            border-radius: 999px;
+            background: #eef2ff;
+            color: #3b4aa0;
+            font-size: .8rem;
+        }
+        .rented { font-size: .75rem; color: #b02a37; margin-left: .35rem; }
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: .75rem;
+            margin-top: 1rem;
+            font-size: .9rem;
+        }
+        .pager form { display: flex; align-items: center; gap: .4rem; }
+    </style>
+}
+
+<div class="movies-wrapper">
+    <div class="movies-header">
+        <h2>Liste des Films</h2>
+        <a class="btn btn-primary btn-sm" asp-action="Create">+ Nouveau film</a>
+    </div>
+
+    <table class="movies-table">
+        <thead>
+            <tr>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@Model.PageSize">ID@(SortArrow("id"))</a>
+                </th>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@Model.PageSize">Nom@(SortArrow("name"))</a>
+                </th>
+                <th>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@Model.PageSize">Genre@(SortArrow("genre"))</a>
+                </th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="col-id">@item.Id</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@item.Id">@item.Name</a>
+                        @if (!item.IsAvailable)
+                        {
+                            <span class="rented">(loué)</span>
+                        }
+                    </td>
+                    <td><span class="badge-genre">@item.Genre?.Name</span></td>
+                    <td class="col-actions">
+                        <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
+                        <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@item.Id">Détails</a>
+                        <a class="btn btn-primary btn-sm" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4">Aucun film pour le moment.</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="pager">
+        <div>
+            <a class="btn btn-outline-secondary btn-sm @(Model.HasPreviousPage ? "" : "disabled")"
+               asp-action="Index"
+               asp-route-sortOrder="@currentSort"
+               asp-route-page="@(Model.PageIndex - 1)"
+               asp-route-pageSize="@Model.PageSize">&larr; Précédent</a>
+            <span class="mx-2">Page @Model.PageIndex / @Model.TotalPages</span>
+            <a class="btn btn-outline-secondary btn-sm @(Model.HasNextPage ? "" : "disabled")"
+               asp-action="Index"
+               asp-route-sortOrder="@currentSort"
+               asp-route-page="@(Model.PageIndex + 1)"
+               asp-route-pageSize="@Model.PageSize">Suivant &rarr;</a>
+        </div>
+
+        <span class="text-muted">Films @first à @last sur @Model.TotalCount</span>
+
+        <form method="get" asp-action="Index">
+            <input type="hidden" name="sortOrder" value="@currentSort" />
+            <label for="pageSize">Par page :</label>
+            <select id="pageSize" name="pageSize" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                @foreach (var size in new[] { 5, 10, 20 })
+                {
+                    <option value="@size" selected="@(size == Model.PageSize)">@size</option>
+                }
+            </select>
+            <noscript><button class="btn btn-sm btn-outline-secondary">OK</button></noscript>
+        </form>
+    </div>
+</div>

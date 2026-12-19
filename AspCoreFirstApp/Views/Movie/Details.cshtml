@@ -1,0 +1,164 @@
+@model AspCoreFirstApp.ViewModels.MovieDetailsViewModel
+@{
+    ViewData["Title"] = "Détails du Film";
+    var movie = Model.Movie;
+}
+
+@section Styles {
+    <style>
+        .details-wrapper { max-width: 920px; margin: 2rem auto; }
+        .details-wrapper h2 { font-size: 1.5rem; font-weight: 500; margin-bottom: 1rem; }
+        .info-card { border: 1px solid #dcdcdc; border-radius: 8px; padding: 1rem 1.25rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .04); }
+        .info-card dl { display: grid; grid-template-columns: max-content 1fr; column-gap: .5rem; row-gap: .4rem; margin: 0; }
+        .info-card dt { font-weight: 700; }
+        .info-card dd { margin: 0; }
+        .rating-big { font-size: 1.6rem; font-weight: 600; }
+        .stars { color: #f0ad4e; letter-spacing: 1px; }
+        .review-card { border: 1px solid #e3e3e3; border-radius: 8px; padding: .9rem 1.1rem; margin-bottom: .75rem; }
+        .review-card .meta { color: #6c757d; font-size: .85rem; }
+        .review-card .tag { display: inline-block; background: #eef2ff; color: #3b4aa0; border-radius: 999px; padding: .1rem .5rem; font-size: .75rem; margin-right: .25rem; }
+        .review-card .extra { font-size: .8rem; color: #6c757d; margin-top: .35rem; }
+        .details-links { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: .9rem; }
+    </style>
+}
+
+<div class="details-wrapper">
+    <h2>@movie.Name</h2>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    @if (Model.MongoError is not null)
+    {
+        <div class="alert alert-warning">@Model.MongoError</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="info-card">
+                <dl>
+                    <dt>ID :</dt>
+                    <dd>@movie.Id</dd>
+                    <dt>Genre :</dt>
+                    <dd>@movie.Genre?.Name</dd>
+                    <dt>Disponible :</dt>
+                    <dd>@(movie.IsAvailable ? "Oui" : "Non (loué)")</dd>
+                    <dt>Note moyenne :</dt>
+                    <dd>
+                        @if (Model.AverageRating is double avg)
+                        {
+                            <span class="rating-big">@avg.ToString("0.0")</span><span> / 5</span>
+                            <span class="text-muted">(@Model.ReviewCount avis)</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Pas encore d'avis</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            @if (movie.IsAvailable)
+            {
+                <div class="info-card">
+                    <h5>Louer ce film</h5>
+                    <form asp-action="Rent" asp-route-id="@movie.Id" class="d-flex gap-2">
+                        <select name="customerId" class="form-select" asp-items="Model.Customers">
+                            <option value="">-- Choisir un client --</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Louer</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary mb-0">Ce film est actuellement loué.</div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-md-7">
+            <h4>Avis (@Model.Reviews.Count)</h4>
+            @foreach (var review in Model.Reviews)
+            {
+                var stars = Math.Clamp(review.Rating, 0, 5);
+                <div class="review-card">
+                    <div>
+                        <span class="stars">@(new string('★', stars))@(new string('☆', 5 - stars))</span>
+                        <strong class="ms-2">@review.Author</strong>
+                    </div>
+                    <div class="meta">@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                    @if (!string.IsNullOrEmpty(review.Comment))
+                    {
+                        <p class="mb-1 mt-2">@review.Comment</p>
+                    }
+                    @foreach (var tag in review.Tags)
+                    {
+                        <span class="tag">@tag</span>
+                    }
+                    @if (review.Extra is { ElementCount: > 0 })
+                    {
+                        <div class="extra">
+                            Champs supplémentaires :
+                            @foreach (var element in review.Extra)
+                            {
+                                <code>@element.Name = @element.Value</code>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            @if (Model.Reviews.Count == 0 && Model.MongoError is null)
+            {
+                <p>Aucun avis pour ce film.</p>
+            }
+        </div>
+
+        <div class="col-md-5">
+            <h4>Donner un avis</h4>
+            <form asp-action="AddReview" asp-route-id="@movie.Id">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="form-group mb-3">
+                    <label asp-for="NewReview.Author" class="control-label"></label>
+                    <input asp-for="NewReview.Author" class="form-control" />
+                    <span asp-validation-for="NewReview.Author" class="text-danger"></span>
+                </div>
+                <div class="form-group mb-3">
+                    <label asp-for="NewReview.Rating" class="control-label"></label>
+                    <input asp-for="NewReview.Rating" class="form-control" type="number" min="1" max="5" />
+                    <span asp-validation-for="NewReview.Rating" class="text-danger"></span>
+                </div>
+                <div class="form-group mb-3">
+                    <label asp-for="NewReview.Comment" class="control-label"></label>
+                    <textarea asp-for="NewReview.Comment" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="NewReview.Comment" class="text-danger"></span>
+                </div>
+                <div class="form-group mb-3">
+                    <label asp-for="NewReview.Tags" class="control-label"></label>
+                    <input asp-for="NewReview.Tags" class="form-control" placeholder="culte, effets spéciaux" />
+                    <span asp-validation-for="NewReview.Tags" class="text-danger"></span>
+                </div>
+                <input type="submit" value="Publier" class="btn btn-primary" />
+            </form>
+        </div>
+    </div>
+
+    <div class="details-links">
+        <a class="btn btn-primary btn-sm" asp-controller="Movie" asp-action="Index">&larr; Retour à la liste</a>
+        <a class="btn btn-primary btn-sm" asp-controller="Movie" asp-action="Edit" asp-route-id="@movie.Id">Modifier</a>
+        <a class="btn btn-primary btn-sm" asp-controller="Movie" asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a>
+        <a class="btn btn-primary btn-sm" asp-controller="MovieCustomer" asp-action="Index" asp-route-id="@movie.Id">Clients qui louent ce film</a>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

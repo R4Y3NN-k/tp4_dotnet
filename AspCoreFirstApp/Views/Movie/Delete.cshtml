@@ -1,0 +1,43 @@
+@model AspCoreFirstApp.Models.Movie
+@{
+    ViewData["Title"] = "Supprimer le film";
+}
+
+<h1>Supprimer</h1>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<h3>Voulez-vous vraiment supprimer ce film ?</h3>
+<div>
+    <h4>Movie</h4>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Name)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Name)
+        </dd>
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.GenreId)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Genre!.Name)
+        </dd>
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.IsAvailable)
+        </dt>
+        <dd class="col-sm-10">
+            @(Model.IsAvailable ? "Oui" : "Non (loué)")
+        </dd>
+    </dl>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id">
+        <input type="hidden" asp-for="Id" />
+        <input type="submit" value="Supprimer" class="btn btn-danger" />
+        <a class="btn btn-primary btn-sm" asp-action="Index">Retour à la liste</a>
+    </form>
+</div>
