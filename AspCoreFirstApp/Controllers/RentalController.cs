@@ -1,103 +1,69 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Services;
-using AspCoreFirstApp.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace AspCoreFirstApp.Controllers
 {
+    [Authorize]   // louer, Mes locations : utilisateur authentifié
     public class RentalController : Controller
     {
-        private readonly ApplicationDbContext _catalog;
-        private readonly RentalDbContext _rentals;
-        private readonly RentalService _rentalService;
+        private readonly IRentalService _rentals;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public RentalController(ApplicationDbContext catalog, RentalDbContext rentals, RentalService rentalService)
+        public RentalController(IRentalService rentals, UserManager<ApplicationUser> userManager)
         {
-            _catalog = catalog;
             _rentals = rentals;
-            _rentalService = rentalService;
+            _userManager = userManager;
         }
 
-        // GET /Rental
-        public async Task<IActionResult> Index()
-        {
-            var rentals = await _rentals.Rentals
-                .AsNoTracking()
-                .Include(r => r.Customer)
-                .OrderByDescending(r => r.RentedAt)
-                .ToListAsync();
+        private string UserId => _userManager.GetUserId(User)!;
+        private bool IsAdmin => User.IsInRole(IdentitySeeder.AdminRole);
 
-            // Movie est dans une autre base : pas d'Include possible, « jointure » en mémoire.
-            var movieIds = rentals.Select(r => r.MovieId).Distinct().ToList();
-            var movieNames = await _catalog.Movies
-                .AsNoTracking()
-                .Where(m => movieIds.Contains(m.Id))
-                .ToDictionaryAsync(m => m.Id, m => m.Name);
+        // GET /Rental : toutes les locations (admin)
+        [Authorize(Roles = IdentitySeeder.AdminRole)]
+        public async Task<IActionResult> Index() => View(await _rentals.GetAllRentalsAsync());
 
-            var rows = rentals
-                .Select(r => new RentalRow(
-                    r.Id,
-                    r.MovieId,
-                    movieNames.GetValueOrDefault(r.MovieId, $"(film #{r.MovieId} introuvable)"),
-                    r.Customer?.Name ?? "?",
-                    r.RentedAt))
-                .ToList();
-
-            return View(rows);
-        }
-
-        // GET /Rental/Create
-        public async Task<IActionResult> Create()
-        {
-            await PopulateListsAsync();
-            return View(new RentalCreateViewModel());
-        }
-
-        // POST /Rental/Create
-        [HttpPost]
+        // POST /Rental/Louer/5
+        [HttpPost("Rental/Louer/{movieId:int}")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(RentalCreateViewModel input)
+        public async Task<IActionResult> Louer(int movieId)
         {
-            if (ModelState.IsValid)
+            var result = await _rentals.RentAsync(movieId, UserId);
+            if (!result.Success)
             {
-                var result = await _rentalService.RentAsync(input.MovieId, input.CustomerId);
-                if (result.Success)
-                    return RedirectToAction(nameof(Index));
-
-                ModelState.AddModelError(string.Empty, result.Error!);
+                TempData["Error"] = result.Error;
+                return RedirectToAction("Details", "Movie", new { id = movieId });
             }
 
-            await PopulateListsAsync();
-            return View(input);
+            TempData["Success"] = "Film loué avec succès.";
+            return RedirectToAction(nameof(MesLocations));
         }
 
-        // POST /Rental/Return/5
+        // GET /Rental/MesLocations : uniquement les locations de l'utilisateur courant
+        public async Task<IActionResult> MesLocations() => View(await _rentals.GetMyRentalsAsync(UserId));
+
+        // GET /Rental/Details/3 (Q11 : propriété vérifiée par le service)
+        public async Task<IActionResult> Details(int id)
+        {
+            var rental = await _rentals.GetRentalDetailsAsync(id, UserId, IsAdmin);
+            return rental is null ? NotFound() : View(rental);
+        }
+
+        // POST /Rental/Return/3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Return(int id)
+        public async Task<IActionResult> Return(int id, string? returnTo)
         {
-            var result = await _rentalService.ReturnAsync(id);
-            if (!result.Success)
+            var result = await _rentals.ReturnAsync(id, UserId, IsAdmin);
+            if (result.Success)
+                TempData["Success"] = "Retour enregistré.";
+            else
                 TempData["Error"] = result.Error;
 
-            return RedirectToAction(nameof(Index));
-        }
-
-        private async Task PopulateListsAsync()
-        {
-            var movies = await _catalog.Movies.AsNoTracking()
-                .Where(m => m.IsAvailable)
-                .OrderBy(m => m.Name)
-                .ToListAsync();
-            var customers = await _rentals.Customers.AsNoTracking()
-                .OrderBy(c => c.Name)
-                .ToListAsync();
-
-            ViewBag.Movies = new SelectList(movies, nameof(Movie.Id), nameof(Movie.Name));
-            ViewBag.Customers = new SelectList(customers, nameof(Customer.Id), nameof(Customer.Name));
+            return returnTo == "admin" && IsAdmin ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(MesLocations));
         }
     }
 }

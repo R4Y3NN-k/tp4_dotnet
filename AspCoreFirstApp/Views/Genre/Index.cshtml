@@ -1,28 +1,38 @@
 @model IEnumerable<AspCoreFirstApp.Models.Genre>
 @{
     ViewData["Title"] = "Genres";
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <h1>Genres</h1>
 
-<p>
-    <a class="btn btn-primary btn-sm" asp-action="Create">Nouveau genre</a>
-</p>
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+@if (isAdmin)
+{
+    <p><a class="btn btn-primary btn-sm" asp-action="Create">Nouveau genre</a></p>
+}
 <table class="table">
     <thead>
         <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
+            <th>@Html.DisplayNameFor(model => model.Name)</th>
+            @if (isAdmin) { <th></th> }
         </tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
         {
             <tr>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Name)
-                </td>
+                <td>@Html.DisplayFor(modelItem => item.Name)</td>
+                @if (isAdmin)
+                {
+                    <td>
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-primary btn-sm">Supprimer</button>
+                        </form>
+                    </td>
+                }
             </tr>
         }
     </tbody>

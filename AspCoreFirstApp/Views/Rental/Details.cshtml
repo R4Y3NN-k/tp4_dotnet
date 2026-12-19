@@ -1,0 +1,12 @@
+@model AspCoreFirstApp.ViewModels.RentalHistoryItemVm
+@{
+    ViewData["Title"] = "Location";
+}
+
+<h1>Location #@Model.RentalId</h1>
+<dl class="row">
+    <dt class="col-sm-3">Film</dt><dd class="col-sm-9">@Model.MovieTitle</dd>
+    <dt class="col-sm-3">Loué le</dt><dd class="col-sm-9">@Model.RentedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+    <dt class="col-sm-3">Rendu le</dt><dd class="col-sm-9">@(Model.ReturnedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "En cours")</dd>
+</dl>
+<a class="btn btn-primary btn-sm" asp-action="MesLocations">Retour</a>

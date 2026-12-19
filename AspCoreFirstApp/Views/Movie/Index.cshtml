@@ -83,20 +83,35 @@
 <div class="movies-wrapper">
     <div class="movies-header">
         <h2>Liste des Films</h2>
-        <a class="btn btn-primary btn-sm" asp-action="Create">+ Nouveau film</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-primary btn-sm" asp-action="Create">+ Nouveau film</a>
+        }
     </div>
+
+    <form method="get" asp-action="Index" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <select name="genreId" class="form-select form-select-sm" style="width:auto" asp-items="ViewBag.Genres">
+            <option value="">Tous les genres</option>
+        </select>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="onlyAvailable" name="onlyAvailable" value="true" @(((bool)ViewData["OnlyAvailable"]!) ? "checked" : "") />
+            <label class="form-check-label" for="onlyAvailable">Disponibles uniquement</label>
+        </div>
+        <input type="hidden" name="sortOrder" value="@currentSort" />
+        <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+    </form>
 
     <table class="movies-table">
         <thead>
             <tr>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@Model.PageSize">ID@(SortArrow("id"))</a>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]" asp-route-pageSize="@Model.PageSize" asp-route-genreId="@ViewData["GenreId"]" asp-route-onlyAvailable="@ViewData["OnlyAvailable"]">ID@(SortArrow("id"))</a>
                 </th>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@Model.PageSize">Nom@(SortArrow("name"))</a>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]" asp-route-pageSize="@Model.PageSize" asp-route-genreId="@ViewData["GenreId"]" asp-route-onlyAvailable="@ViewData["OnlyAvailable"]">Nom@(SortArrow("name"))</a>
                 </th>
                 <th>
-                    <a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@Model.PageSize">Genre@(SortArrow("genre"))</a>
+                    <a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSort"]" asp-route-pageSize="@Model.PageSize" asp-route-genreId="@ViewData["GenreId"]" asp-route-onlyAvailable="@ViewData["OnlyAvailable"]">Genre@(SortArrow("genre"))</a>
                 </th>
                 <th>Actions</th>
             </tr>
@@ -115,9 +130,12 @@
                     </td>
                     <td><span class="badge-genre">@item.Genre?.Name</span></td>
                     <td class="col-actions">
-                        <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
                         <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@item.Id">Détails</a>
-                        <a class="btn btn-primary btn-sm" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
+                            <a class="btn btn-primary btn-sm" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                        }
                     </td>
                 </tr>
             }
@@ -134,19 +152,21 @@
                asp-action="Index"
                asp-route-sortOrder="@currentSort"
                asp-route-page="@(Model.PageIndex - 1)"
-               asp-route-pageSize="@Model.PageSize">&larr; Précédent</a>
+               asp-route-pageSize="@Model.PageSize" asp-route-genreId="@ViewData["GenreId"]" asp-route-onlyAvailable="@ViewData["OnlyAvailable"]">&larr; Précédent</a>
             <span class="mx-2">Page @Model.PageIndex / @Model.TotalPages</span>
             <a class="btn btn-outline-secondary btn-sm @(Model.HasNextPage ? "" : "disabled")"
                asp-action="Index"
                asp-route-sortOrder="@currentSort"
                asp-route-page="@(Model.PageIndex + 1)"
-               asp-route-pageSize="@Model.PageSize">Suivant &rarr;</a>
+               asp-route-pageSize="@Model.PageSize" asp-route-genreId="@ViewData["GenreId"]" asp-route-onlyAvailable="@ViewData["OnlyAvailable"]">Suivant &rarr;</a>
         </div>
 
         <span class="text-muted">Films @first à @last sur @Model.TotalCount</span>
 
         <form method="get" asp-action="Index">
             <input type="hidden" name="sortOrder" value="@currentSort" />
+            <input type="hidden" name="genreId" value="@ViewData["GenreId"]" />
+            <input type="hidden" name="onlyAvailable" value="@ViewData["OnlyAvailable"]" />
             <label for="pageSize">Par page :</label>
             <select id="pageSize" name="pageSize" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
                 @foreach (var size in new[] { 5, 10, 20 })

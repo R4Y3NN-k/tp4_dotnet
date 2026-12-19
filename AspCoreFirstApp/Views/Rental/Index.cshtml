@@ -5,8 +5,8 @@
 
 <h1>Locations</h1>
 <p class="text-muted">
-    Les clients et les locations sont dans la base <code>RentalDbTP3</code> (RentalDbContext),
-    les titres des films dans <code>CinemaDbTP3</code> (ApplicationDbContext).
+    Les clients et les locations sont dans la base <code>RentalDbTP4</code> (RentalDbContext),
+    les titres des films dans <code>CinemaDbTP4</code> (CatalogDbContext).
 </p>
 
 @if (TempData["Error"] is string error)
@@ -14,9 +14,6 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<p>
-    <a class="btn btn-primary btn-sm" asp-action="Create">Nouvelle location</a>
-</p>
 <table class="table">
     <thead>
         <tr>
@@ -36,9 +33,13 @@
                 <td>@item.CustomerName</td>
                 <td>@item.RentedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                 <td>
-                    <form asp-action="Return" asp-route-id="@item.Id" class="d-inline">
+                    @if (item.ReturnedAt is null)
+                    {
+                    <form asp-action="Return" asp-route-id="@item.Id" asp-route-returnTo="admin" class="d-inline">
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Retour du film</button>
                     </form>
+                    }
+                    else { <span class="text-muted">Rendu</span> }
                 </td>
             </tr>
         }

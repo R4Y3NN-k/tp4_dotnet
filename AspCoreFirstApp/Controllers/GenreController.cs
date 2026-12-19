@@ -1,32 +1,44 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AspCoreFirstApp.Controllers
 {
-    // II : contexte injecté explicitement par le constructeur (injection de dépendances).
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public class GenreController : Controller
     {
-        private readonly ApplicationDbContext _db;
+        private readonly IGenreService _genres;
 
-        public GenreController(ApplicationDbContext db) => _db = db;
-    
-        public async Task<IActionResult> Index()
-            => View(await _db.Genres.AsNoTracking().OrderBy(g => g.Name).ToListAsync());
+        public GenreController(IGenreService genres) => _genres = genres;
 
-        
+        [AllowAnonymous]
+        public async Task<IActionResult> Index() => View(await _genres.GetAllAsync());
+
         public IActionResult Create() => View();
 
-     
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name")] Genre genre)
         {
-            if (!ModelState.IsValid) return View(genre);
+            if (!ModelState.IsValid)
+                return View(genre);
 
-            _db.Genres.Add(genre);
-            await _db.SaveChangesAsync();
+            await _genres.CreateAsync(genre);
+            TempData["Success"] = $"Genre « {genre.Name} » créé.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var error = await _genres.DeleteAsync(id);
+            if (error is null)
+                TempData["Success"] = "Genre supprimé.";
+            else
+                TempData["Error"] = error;
             return RedirectToAction(nameof(Index));
         }
     }

@@ -1,0 +1,33 @@
+@model List<AspCoreFirstApp.ViewModels.RentalHistoryItemVm>
+@{
+    ViewData["Title"] = "Mes locations";
+}
+
+<h1>Mes locations</h1>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<table class="table">
+    <thead><tr><th>Film</th><th>Loué le</th><th>Rendu le</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.MovieTitle</td>
+                <td>@r.RentedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@(r.ReturnedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "En cours")</td>
+                <td>
+                    <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@r.RentalId">Détails</a>
+                    @if (r.ReturnedAt is null)
+                    {
+                        <form asp-action="Return" asp-route-id="@r.RentalId" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-primary btn-sm">Rendre</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="4">Aucune location.</td></tr> }
+    </tbody>
+</table>
