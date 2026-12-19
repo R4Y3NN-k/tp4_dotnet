@@ -1,45 +1,35 @@
-using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
-using Microsoft.Extensions.Options;
-using MongoDB.Driver;
+using AspCoreFirstApp.Repositories;
+using AspCoreFirstApp.ViewModels;
 
 namespace AspCoreFirstApp.Services
 {
-    // Accès à la collection MongoDB "reviews".
-    // Pas de schéma à créer ni de migration : la base et la collection sont créées
-    // automatiquement par MongoDB au premier InsertOne.
-    public class ReviewService
+    public class ReviewService : IReviewService
     {
-        private readonly IMongoCollection<MovieReview> _reviews;
+        private readonly IReviewRepository _reviews;
 
-        public ReviewService(IMongoClient client, IOptions<MongoDbSettings> options)
+        public ReviewService(IReviewRepository reviews) => _reviews = reviews;
+
+        public async Task<MovieReviewsResult> GetForMovieAsync(int movieId)
         {
-            var settings = options.Value;
-            _reviews = client
-                .GetDatabase(settings.DatabaseName)
-                .GetCollection<MovieReview>(settings.ReviewsCollection);
+            var reviews = await _reviews.GetByMovieAsync(movieId);
+            // Le calcul (règle métier) est fait dans le service, pas dans le repository.
+            double? average = reviews.Count == 0 ? null : reviews.Average(r => r.Rating);
+            return new MovieReviewsResult(reviews, average, reviews.Count);
         }
 
-        // Filtre LINQ traduit en requête MongoDB : { movieId: <id> }, tri sur createdAt décroissant.
-        public Task<List<MovieReview>> GetByMovieAsync(int movieId) =>
-            _reviews.Find(r => r.MovieId == movieId)
-                    .SortByDescending(r => r.CreatedAt)
-                    .ToListAsync();
-
-        // Écriture d'UN document : atomique par nature, sans transaction explicite.
-        public Task CreateAsync(MovieReview review) => _reviews.InsertOneAsync(review);
-
-        // Pipeline d'agrégation : [{ $match: { movieId } }, { $group: { _id: "$movieId", average: { $avg: "$rating" }, count: { $sum: 1 } } }]
-        public async Task<RatingStats> GetRatingStatsAsync(int movieId)
-        {
-            var stats = await _reviews.Aggregate()
-                .Match(r => r.MovieId == movieId)
-                .Group(r => r.MovieId, g => new { Average = g.Average(r => r.Rating), Count = g.Count() })
-                .FirstOrDefaultAsync();
-
-            return stats is null ? new RatingStats(null, 0) : new RatingStats(stats.Average, stats.Count);
-        }
+        public Task AddAsync(int movieId, ReviewInput input) =>
+            _reviews.AddAsync(new MovieReview
+            {
+                MovieId = movieId,
+                Author = input.Author.Trim(),
+                Rating = input.Rating,
+                Comment = string.IsNullOrWhiteSpace(input.Comment) ? null : input.Comment.Trim(),
+                Tags = (input.Tags ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList(),
+                CreatedAt = DateTime.UtcNow
+            });
     }
-
-    public record RatingStats(double? Average, int Count);
 }

@@ -1,0 +1,49 @@
+@model AspCoreFirstApp.ViewModels.LinqDemoViewModel
+@{
+    ViewData["Title"] = "Requêtes LINQ";
+    string Names(IEnumerable<AspCoreFirstApp.Models.Movie> movies) =>
+        movies.Any() ? string.Join(", ", movies.Select(m => m.Name + (m.Genre is null ? "" : " (" + m.Genre.Name + ")"))) : "—";
+    string Vm(IEnumerable<AspCoreFirstApp.ViewModels.MovieListItemVm> items) =>
+        items.Any() ? string.Join(", ", items.Select(i => $"{i.Name} ({i.GenreName}{(i.IsAvailable ? "" : ", loué")})")) : "—";
+}
+
+<h1>Requêtes LINQ (I.4 et I.5)</h1>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-4">
+    <select name="genreId" class="form-select form-select-sm" style="width:auto">
+        @foreach (var g in Model.Genres)
+        {
+            <option value="@g.Id" selected="@(g.Id == Model.GenreId)">@g.Name</option>
+        }
+    </select>
+    <input name="keyword" value="@Model.Keyword" placeholder="Mot-clé" class="form-control form-control-sm" style="width:auto" />
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="oa" name="onlyAvailable" value="true" checked="@Model.OnlyAvailable" />
+        <label class="form-check-label" for="oa">Disponibles</label>
+    </div>
+    <input name="customerId" type="number" value="@Model.CustomerId" class="form-control form-control-sm" style="width:6rem" title="Client n°" />
+    <button class="btn btn-primary btn-sm">Exécuter</button>
+</form>
+
+<table class="table table-sm">
+    <tbody>
+        <tr><th>1. Films du genre choisi</th><td>@Names(Model.ByGenreChoice)</td></tr>
+        <tr><th>2. Tous les films (nom, puis genre)</th><td>@Names(Model.SortedByNameThenGenre)</td></tr>
+        <tr><th>3. Films par GenreId (repository)</th><td>@Names(Model.ByGenreId)</td></tr>
+        <tr><th>4. Disponibles du genre, page @Model.AvailablePage?.PageIndex / @Model.AvailablePage?.TotalPages</th><td>@Names(Model.AvailablePage ?? Enumerable.Empty<AspCoreFirstApp.Models.Movie>())</td></tr>
+        <tr><th>5. Projection MovieListItemVm</th><td>@Vm(Model.MovieList)</td></tr>
+        <tr><th>6. Nombre de films par genre</th><td>@string.Join(", ", Model.CountByGenre.Select(c => $"{c.GenreName} : {c.MovieCount}"))</td></tr>
+        <tr><th>7. Recherche</th><td>@Vm(Model.SearchResults)</td></tr>
+        <tr><th>8. Genre supprimable ?</th><td>@string.Join(", ", Model.CanDeleteGenre.Select(kv => $"{kv.Key} : {(kv.Value ? "oui" : "non")}"))</td></tr>
+        <tr><th>9. 3 dernières locations du client @Model.CustomerId</th><td>@(Model.LastRentals.Any() ? string.Join(", ", Model.LastRentals.Select(r => $"{r.MovieTitle} ({r.RentedAt.ToLocalTime():dd/MM HH:mm})")) : "—")</td></tr>
+        <tr><th>10. Films les plus loués</th><td>@(Model.MostRented.Any() ? string.Join(", ", Model.MostRented.Select(m => $"{m.Title} : {m.RentalCount}")) : "—")</td></tr>
+        <tr><th>11. Films jamais loués</th><td>@Vm(Model.NeverRented)</td></tr>
+        <tr><th>12. Locations moyennes par client</th><td>@Model.AverageRentalsPerCustomer.ToString("0.00")</td></tr>
+    </tbody>
+</table>
+
+<h4>Requête 4 : exécution différée (SQL unique avec OFFSET / FETCH)</h4>
+<pre class="bg-light border p-2 small">@Model.AvailablePageSql</pre>
+
+<h4>Requête 4 : ToList() trop tôt (@Model.EarlyToList?.RowsLoaded lignes chargées, tri et pagination en mémoire)</h4>
+<pre class="bg-light border p-2 small">@Model.EarlyToList?.Sql</pre>

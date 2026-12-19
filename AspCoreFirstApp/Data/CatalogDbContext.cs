@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AspCoreFirstApp.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class CatalogDbContext : DbContext
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        public CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             : base(options) { }
 
         public DbSet<Movie> Movies => Set<Movie>();
@@ -24,10 +24,7 @@ namespace AspCoreFirstApp.Data
                 .HasForeignKey(m => m.GenreId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Concurrence optimiste : l'UPDATE de location vérifie que IsAvailable n'a pas changé entre-temps.
-            mb.Entity<Movie>()
-                .Property(m => m.IsAvailable)
-                .IsConcurrencyToken();
+            // Concurrence optimiste : voir [ConcurrencyCheck] sur Movie.IsAvailable.
 
             // Seed : genres lus depuis Data/Seed/genres.json (Guid fixes, jamais Guid.NewGuid()).
             var path = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "genres.json");

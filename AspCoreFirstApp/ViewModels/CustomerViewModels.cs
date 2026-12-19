@@ -9,13 +9,4 @@ namespace AspCoreFirstApp.ViewModels
         public string MembershipName { get; set; } = "";
         public int DiscountPercent { get; set; }
     }
-
-    public class CustomerIndexViewModel
-    {
-        public string Mode { get; set; } = "include";
-        public List<CustomerListItem> Customers { get; set; } = new();
-        public string IncludeSql { get; set; } = "";
-        public string SelectSql { get; set; } = "";
-        public int TrackedEntities { get; set; }
-    }
 }

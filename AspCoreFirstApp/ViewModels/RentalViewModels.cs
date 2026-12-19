@@ -1,19 +1,10 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace AspCoreFirstApp.ViewModels
 {
-    // Une ligne de la liste des locations : données venant de DEUX bases différentes,
-    // assemblées en mémoire (le client vient de RentalDb, le titre du film de CinemaDb).
-    public record RentalRow(int Id, int MovieId, string MovieName, string CustomerName, DateTime RentedAt);
+    // Ligne assemblée à partir de DEUX bases (client : RentalDb, titre du film : CatalogDb).
+    public record RentalRow(int Id, int MovieId, string MovieName, string CustomerName, DateTime RentedAt, DateTime? ReturnedAt);
 
-    public class RentalCreateViewModel
-    {
-        [Display(Name = "Film")]
-        [Range(1, int.MaxValue, ErrorMessage = "Veuillez choisir un film.")]
-        public int MovieId { get; set; }
+    // I.6 : historique d'un client (titre du film + date).
+    public record RentalHistoryItemVm(int RentalId, int MovieId, string MovieTitle, DateTime RentedAt, DateTime? ReturnedAt);
 
-        [Display(Name = "Client")]
-        [Range(1, int.MaxValue, ErrorMessage = "Veuillez choisir un client.")]
-        public int CustomerId { get; set; }
-    }
+    public record UserListItemVm(string Id, string Email, string? City, int? CustomerId, string Roles);
 }

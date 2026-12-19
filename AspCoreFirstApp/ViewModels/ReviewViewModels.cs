@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using AspCoreFirstApp.Models;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AspCoreFirstApp.ViewModels
 {
@@ -12,9 +11,6 @@ namespace AspCoreFirstApp.ViewModels
         public double? AverageRating { get; set; }
         public int ReviewCount { get; set; }
         public ReviewInput NewReview { get; set; } = new();
-
-        // Clients proposés dans le formulaire « Louer ».
-        public List<SelectListItem> Customers { get; set; } = new();
 
         // Renseigné si MongoDB est injoignable (serveur non démarré...).
         public string? MongoError { get; set; }
